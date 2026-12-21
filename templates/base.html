@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}抽奖台{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="shell">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('home') }}">抽奖台</a>
+      <nav class="nav" aria-label="页面">
+        <a href="{{ url_for('home') }}" {% if nav == 'draw' %}aria-current="page"{% endif %}>抽奖</a>
+        <a href="{{ url_for('shake') }}" {% if nav == 'shake' %}aria-current="page"{% endif %}>摇奖</a>
+        <a href="{{ url_for('admin') }}" {% if nav == 'admin' %}aria-current="page"{% endif %}>管理</a>
+      </nav>
+    </header>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+      <div class="flashes">
+        {% for category, message in messages %}
+        <p class="flash flash-{{ category }}" role="status">{{ message }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    {% endwith %}
+    <main>
+      {% block main %}{% endblock %}
+    </main>
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

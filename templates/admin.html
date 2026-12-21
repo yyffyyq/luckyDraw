@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}管理 · 抽奖台{% endblock %}
+{% block main %}
+<section class="admin-intro">
+  <h1>名单和奖池</h1>
+  <p class="lead">奖品、人员和中奖记录都写在 data/lottery.xlsx。查看中奖结果请打开 data/中奖结果.xlsx，不要打开 lottery.xlsx，否则抽奖时文件会被占用。用 Excel 改完 lottery.xlsx 要先保存并关闭，再刷新这个页面。幸运奖和三等奖从「人员」「内部人员」一起抽。二等奖、一等奖、特等奖只从「内部人员」抽。特等奖请在表里加「手机」列，大屏只显示前三位。每人最多中一次。网站不提供内部人员添加入口。第一行表头不要改。</p>
+</section>
+
+<div class="admin-grid">
+  <section class="panel" aria-labelledby="prize-heading">
+    <h2 id="prize-heading">奖品</h2>
+    <form class="entry" method="post" action="{{ url_for('add_prize') }}">
+      <label>等级
+        <input name="level" required maxlength="12" placeholder="一等奖" autocomplete="off">
+      </label>
+      <label>名称
+        <input name="name" required maxlength="30" placeholder="头戴降噪耳机" autocomplete="off">
+      </label>
+      <label>数量
+        <input name="quantity" type="number" required min="1" max="999" value="1" inputmode="numeric">
+      </label>
+      <label>备注
+        <input name="note" maxlength="40" placeholder="选填" autocomplete="off">
+      </label>
+      <button class="btn" type="submit">放入奖池</button>
+    </form>
+    {% if prizes %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>等级</th>
+            <th>名称</th>
+            <th>剩余</th>
+            <th>备注</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for prize in prizes %}
+          <tr>
+            <td>{{ prize.level }}</td>
+            <td>{{ prize.name }}</td>
+            <td>{{ prize.remaining }} / {{ prize.quantity }}</td>
+            <td>{{ prize.note or "—" }}</td>
+            <td class="actions">
+              {% if prize.id in won_prizes %}
+              <span class="quiet">已有中奖记录</span>
+              {% else %}
+              <form method="post" action="{{ url_for('delete_prize', prize_id=prize.id) }}" onsubmit="return confirm('从奖池移除这个奖？');">
+                <button class="text-btn danger" type="submit">移除</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">还没有奖品。</p>
+    {% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="people-heading">
+    <h2 id="people-heading">人员</h2>
+    <form class="entry" method="post" action="{{ url_for('add_person') }}">
+      <label>姓名
+        <input name="name" required maxlength="20" placeholder="陈晓宁" autocomplete="off">
+      </label>
+      <label>部门
+        <input name="department" maxlength="20" placeholder="市场部" autocomplete="off">
+      </label>
+      <button class="btn" type="submit">加入名单</button>
+    </form>
+    {% if participants %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>姓名</th>
+            <th>部门</th>
+            <th>状态</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for person in participants %}
+          <tr>
+            <td>{{ person.name }}</td>
+            <td>{{ person.department or "—" }}</td>
+            <td>
+              {% if (person.name, person.department) in won_people %}
+              已中奖
+              {% elif person.eligible %}
+              可参与
+              {% else %}
+              已暂停
+              {% endif %}
+            </td>
+            <td class="actions">
+              {% if (person.name, person.department) not in won_people %}
+              <form method="post" action="{{ url_for('set_eligible', person_id=person.id) }}">
+                <input type="hidden" name="eligible" value="{{ '0' if person.eligible else '1' }}">
+                <button class="text-btn" type="submit">{{ "暂停参与" if person.eligible else "恢复参与" }}</button>
+              </form>
+              <form method="post" action="{{ url_for('delete_person', person_id=person.id) }}" onsubmit="return confirm('从名单移除这个人？');">
+                <button class="text-btn danger" type="submit">移除</button>
+              </form>
+              {% else %}
+              <span class="quiet">记录保留</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="empty">还没有人员。</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel records-panel" aria-labelledby="record-heading">
+  <h2 id="record-heading">中奖记录</h2>
+  {% if records %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>时间</th>
+          <th>奖品</th>
+          <th>姓名</th>
+          <th>部门</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in records %}
+        <tr>
+          <td>{{ row.drawn_at }}</td>
+          <td>{{ row.level }} · {{ row.prize_name }}</td>
+          <td>{{ row.participant_name }}</td>
+          <td>{{ row.department or "—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">还没有人中奖。</p>
+  {% endif %}
+</section>
+{% endblock %}

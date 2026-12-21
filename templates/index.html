@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}2027 年会盛典{% endblock %}
+{% block body_class %}gala-page{% endblock %}
+{% block main %}
+<noscript>
+  <p class="flash">姓名动画需要浏览器脚本。管理页仍然可以添加奖品和人员。</p>
+</noscript>
+<div class="gala" id="gala">
+  <canvas id="gala-canvas" aria-hidden="true"></canvas>
+  <h1 class="gala-title"><span>2027</span>年会盛典</h1>
+  <p class="current-prize" id="current-prize" hidden></p>
+  <p class="sr-only" id="gala-phase">姓名散开</p>
+  <p class="sr-only" id="ticket" hidden aria-live="polite">
+    <span class="gala-kicker" id="ticket-kicker"></span>
+    <strong id="ticket-name"></strong>
+    <span id="ticket-prize"></span>
+  </p>
+</div>
+
+<aside class="prize-drawer is-collapsed" id="prize-drawer">
+  <div class="prize-panel" id="prize-panel" inert>
+    <p class="kicker">现场</p>
+    <h2>这一轮抽什么</h2>
+    <p class="status" id="status">还可以抽 {{ board.digest.remaining }} 份 · {{ board.digest.waiting }} 人还没中</p>
+  <div id="prize-list">
+    {% if board.prizes %}
+    <div class="prize-list">
+      {% set ns = namespace(picked=false) %}
+      {% for prize in board.prizes %}
+      {% set available = prize.remaining > 0 %}
+      {% set pressed = available and not ns.picked %}
+      {% if pressed %}{% set ns.picked = true %}{% endif %}
+      <button type="button" class="prize-pick" data-id="{{ prize.id }}" data-kind="{{ prize.kind }}" data-level-number="{{ prize.level_number }}" aria-pressed="{{ 'true' if pressed else 'false' }}" {% if not available %}disabled{% endif %}>
+        <span class="swatch" style="{% if prize.color %}background: {{ prize.color }}{% endif %}"></span>
+        <span class="prize-copy">
+          <span class="prize-level">{{ prize.level }}</span>
+          <span class="prize-name">{{ prize.name }}</span>
+        </span>
+        <span class="prize-left">剩 {{ prize.remaining }}</span>
+      </button>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty">奖池是空的。到管理页添加奖品。</p>
+    {% endif %}
+  </div>
+  </div>
+  <button type="button" class="drawer-toggle" id="prize-toggle" aria-expanded="false" aria-controls="prize-panel">奖项</button>
+</aside>
+<div class="draw-bar">
+  <button type="button" class="go" id="go" {% if board.block_reason %}disabled{% endif %}>抽一位</button>
+  <p class="block-reason" id="block-reason" {% if not board.block_reason %}hidden{% endif %}>{{ board.block_reason }}</p>
+  <p class="form-error" id="draw-error" hidden></p>
+</div>
+<script id="names-data" type="application/json">{{ names|tojson }}</script>
+<script id="roster-data" type="application/json">{{ roster|tojson }}</script>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/gala.js') }}"></script>
+<script src="{{ url_for('static', filename='js/draw.js') }}"></script>
+{% endblock %}
